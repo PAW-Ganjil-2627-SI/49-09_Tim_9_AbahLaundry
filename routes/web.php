@@ -6,15 +6,13 @@ use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminKomplainController;
 use App\Http\Controllers\AdminOrderController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BahanController;
 use App\Http\Controllers\BantuanController;
 use App\Http\Controllers\MesinController;
 use App\Http\Controllers\OrderController;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/bahan');
 
-// Akun pelanggan. Percobaan masuk dan daftar dibatasi 6 kali per menit per alamat IP.
 Route::middleware('guest:pelanggan')->group(function () {
     Route::get('/masuk', [AuthController::class, 'formMasuk'])->name('masuk');
     Route::post('/masuk', [AuthController::class, 'masuk'])->middleware('throttle:6,1')->name('masuk.proses');
@@ -23,14 +21,14 @@ Route::middleware('guest:pelanggan')->group(function () {
 });
 
 Route::prefix('admin')->name('admin.')->group(function () {
-    Route::redirect('/', '/admin/order');
+    Route::redirect('/', '/bahan');
 
     Route::middleware('guest:admin')->group(function () {
         Route::get('/masuk', [AdminAuthController::class, 'formMasuk'])->name('masuk');
         Route::post('/masuk', [AdminAuthController::class, 'masuk'])->middleware('throttle:admin-masuk')->name('masuk.proses');
     });
 
-    Route::middleware(['auth:admin', 'akun.aktif', 'tanpa-cache'])->group(function () {
+    Route::middleware(['auth:admin'])->group(function () {
         Route::post('/keluar', [AdminAuthController::class, 'keluar'])->name('keluar');
 
         // Bisa diakses oleh role ADMIN dan OPERATOR
@@ -59,3 +57,23 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
     });
 });
+
+// Manajemen Bahan Pembersih
+Route::middleware(['auth:admin'])
+    ->prefix('bahan')
+    ->name('bahan.')
+    ->group(function () {
+        // Admin & Operator: Lihat, Tambah, dan Edit
+        Route::middleware('peran:admin,operator')->group(function () {
+            Route::get('/', [BahanController::class, 'index'])->name('index');
+            Route::get('/tambah', [BahanController::class, 'create'])->name('create');
+            Route::post('/tambah', [BahanController::class, 'store'])->name('store');
+            Route::get('/edit/{id}', [BahanController::class, 'edit'])->name('edit');
+            Route::put('/edit/{id}', [BahanController::class, 'update'])->name('update');
+        });
+
+        // Khusus Admin: Hapus data bahan
+        Route::middleware('peran:admin')->group(function () {
+            Route::delete('/hapus/{id}', [BahanController::class, 'destroy'])->name('destroy');
+        });
+    });

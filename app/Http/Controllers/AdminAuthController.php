@@ -48,7 +48,7 @@ class AdminAuthController extends Controller
 
        //LogAktivitas::catat('admin.masuk');
 
-        return redirect()->route('admin.mesin.index');
+        return redirect()->intended(route('bahan.index'));
     }
 
     public function keluar(Request $request): RedirectResponse
