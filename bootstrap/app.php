@@ -1,12 +1,12 @@
 <?php
 
-use App\Http\Middleware\PeriksaPeranAdmin;
-use App\Http\Middleware\PastikanAkunAktif;
-use App\Http\Middleware\PastikanPeran;
+use App\Http\Middleware\CekAkunAktif;
+use App\Http\Middleware\CekPeran;
 use App\Http\Middleware\TanpaCache;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,24 +15,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo('/admin/masuk');
-
-        $middleware->alias([
-            'peran' => PeriksaPeranAdmin::class,
-        ]);
-        $middleware->alias([
-            'akun.aktif'  => PastikanAkunAktif::class,
-            'peran'       => PastikanPeran::class,
-            'tanpa-cache' => TanpaCache::class,
-        ]);
-
+        // Tamu yang belum login diarahkan ke halaman masuk yang sesuai
         $middleware->redirectGuestsTo(function (Request $request) {
-            if ($request->is('admin') || $request->is('admin/*')) {
+            if ($request->is('admin', 'admin/*', 'bahan', 'bahan/*')) {
                 return route('admin.masuk');
             }
 
             return route('masuk');
         });
+
+        $middleware->alias([
+            'akun.aktif'  => CekAkunAktif::class,
+            'peran'       => CekPeran::class,
+            'tanpa-cache' => TanpaCache::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

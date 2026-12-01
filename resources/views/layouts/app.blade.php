@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@yield('judul', 'Laundry Abah')</title>
     <title>@yield('title', 'Laundry Abah')</title>
 
     <!-- Muat font Outfit sesuai token --font di base.css -->
@@ -81,6 +82,27 @@
       <button type="button" class="tombol-menu" id="tombol-menu" aria-controls="menu-utama" aria-expanded="false" hidden>Menu</button>
       <nav id="menu-utama" aria-label="Menu utama">
         <a href="{{ url('/') }}">Order</a>
+        <a href="">Cek pesanan</a>
+        <a href="">Bantuan</a>
+
+        @if (auth('admin')->check())
+          <hr class="pemisah-menu" style="width: 100%; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.16); margin: 0.5rem 0;" />
+
+          <a href="{{ route('pelanggan.index') }}" class="{{ request()->routeIs('pelanggan.*') ? 'aktif' : '' }}">Data pelanggan</a>
+          <a href="{{ Route::has('admin.order.index') ? route('admin.order.index') : '#' }}" class="{{ request()->routeIs('admin.order.*') ? 'aktif' : '' }}">Kelola pesanan</a>
+          <a href="{{ Route::has('admin.komplain.index') ? route('admin.komplain.index') : '#' }}" class="{{ request()->routeIs('admin.komplain.*') ? 'aktif' : '' }}">Komplain</a>
+
+          @if (auth('admin')->user()->peran === 'admin')
+            <a href="{{ Route::has('admin.audit') ? route('admin.audit') : '#' }}" class="{{ request()->routeIs('admin.audit') ? 'aktif' : '' }}">Audit</a>
+          @endif
+
+          <div class="menu-akun">
+            <span class="info-akun" style="display: block; padding: 0.45rem 0.85rem; font-weight: 600; font-size: 0.92rem; color: #ffffff;">
+              {{ ucfirst(auth('admin')->user()->peran) }}: {{ auth('admin')->user()->name }}
+            </span>
+            <form action="{{ route('admin.keluar') }}" method="POST" style="margin: 0;">
+              @csrf
+              <button type="submit" class="tombol-keluar" style="background: none; border: 0; color: rgba(255, 255, 255, 0.85); font: inherit; padding: 0.45rem 0.85rem; width: 100%; text-align: left; cursor: pointer;">
         <a href="#">Cek pesanan</a>
         <a href="#">Bantuan</a>
 
@@ -103,6 +125,10 @@
           </div>
         @else
           <div class="menu-akun">
+            <a href="{{ route('masuk') }}" class="{{ request()->routeIs('masuk') ? 'aktif' : '' }}">Masuk</a>
+            <a href="{{ route('daftar') }}" class="tombol-nav {{ request()->routeIs('daftar') ? 'aktif' : '' }}">Daftar</a>
+          </div>
+        @endif
             <a href="{{ route('masuk') }}" class="{{ request()->routeIs('masuk') ? 'aktif' : '' }}" @if (request()->routeIs('masuk')) aria-current="page" @endif>Masuk</a>
             <a href="{{ route('daftar') }}" class="tombol-nav {{ request()->routeIs('daftar') ? 'aktif' : '' }}" @if (request()->routeIs('daftar')) aria-current="page" @endif>Daftar</a>
           </div>
@@ -111,6 +137,8 @@
     </header>
 
     <div class="halaman">
+      @yield('isi')
+      @yield('content')
         <main>
             @yield('content')
         </main>
@@ -118,5 +146,6 @@
 
     <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}"></script>
     @stack('scripts')
+  </body>
 </body>
 </html>
