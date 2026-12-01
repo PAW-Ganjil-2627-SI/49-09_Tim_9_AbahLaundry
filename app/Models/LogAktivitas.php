@@ -37,13 +37,11 @@ class LogAktivitas extends Model
 
     protected static function booted(): void
     {
-        // Jejak audit hanya bertambah. Mengubah atau menghapusnya lewat aplikasi dibatalkan.
+        // Log aktivitas tidak boleh diubah atau dihapus.
         static::updating(fn () => false);
         static::deleting(fn () => false);
     }
 
-    // Pelaku default-nya admin yang sedang masuk, hanya untuk request ke /admin. Di luar itu kosong,
-    // supaya aksi pelanggan tidak tercatat atas nama admin yang kebetulan masuk di browser yang sama.
     public static function catat(
         string $aksi,
         ?Model $subjek = null,
@@ -52,17 +50,27 @@ class LogAktivitas extends Model
         ?string $email = null,
     ): self {
         $request = request();
-        $pelaku ??= $request->is('admin', 'admin/*') ? auth('admin')->user() : null;
+
+        // Pelaku otomatis diambil dari guard admin.
+        $pelaku ??= $request->is('admin', 'admin/*')
+            ? auth('admin')->user()
+            : null;
 
         return self::create([
             'id_user'      => $pelaku?->getKey(),
-            'email_dicoba' => $email !== null ? Str::limit($email, 255, '') : null,
+            'email_dicoba' => $email !== null
+                ? Str::limit($email, 255, '')
+                : null,
             'aksi'         => $aksi,
             'subjek'       => $subjek ? class_basename($subjek) : null,
             'id_subjek'    => $subjek?->getKey(),
             'detail'       => $detail ?: null,
             'ip_address'   => $request->ip(),
-            'user_agent'   => Str::limit((string) $request->userAgent(), 255, ''),
+            'user_agent'   => Str::limit(
+                (string) $request->userAgent(),
+                255,
+                ''
+            ),
         ]);
     }
 
@@ -82,12 +90,19 @@ class LogAktivitas extends Model
 
         if (isset($detail['sebelum'], $detail['sesudah'])) {
             return collect($detail['sesudah'])
-                ->map(fn ($baru, $kolom) => $kolom.': '.($detail['sebelum'][$kolom] ?? '-').' ke '.$baru)
+                ->map(fn ($baru, $kolom) =>
+                    $kolom . ': ' .
+                    ($detail['sebelum'][$kolom] ?? '-') .
+                    ' ke ' . $baru
+                )
                 ->implode('; ');
         }
 
         return collect($detail)
-            ->map(fn ($nilai, $kunci) => $kunci.': '.(is_array($nilai) ? implode('/', $nilai) : $nilai))
+            ->map(fn ($nilai, $kunci) =>
+                $kunci . ': ' .
+                (is_array($nilai) ? implode('/', $nilai) : $nilai)
+            )
             ->implode(', ');
     }
 }

@@ -40,8 +40,6 @@ Pemasangan:
 3. Scan gambar QRIS statis toko dengan pemindai QR apa saja, salin teksnya (diawali `000201010211`), lalu tempel
    ke `.env` sebagai `QRIS_STATIS=...` (satu baris, tanpa spasi tambahan). Jalankan `php artisan config:clear`.
 
-Yang diubah dari teks statis hanya tiga blok: format (11 jadi 12), nominal (54), dan CRC (63). Data pedagang tidak
-disentuh. Semua perubahan status bayar masuk ke jejak audit.
 
 ## About Laravel
 

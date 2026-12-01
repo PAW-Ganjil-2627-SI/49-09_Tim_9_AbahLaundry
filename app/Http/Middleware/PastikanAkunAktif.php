@@ -10,21 +10,32 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PastikanAkunAktif
 {
-    // Dicek tiap request supaya akun yang dinonaktifkan langsung terlempar dari sesi berjalan.
+    // Cek status akun admin setiap request
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user('admin');
+        $user = Auth::guard('admin')->user();
 
-        if ($user && ! $user->aktif) {
-            LogAktivitas::catat('admin.sesi_dihentikan', pelaku: $user, detail: ['alasan' => 'akun dinonaktifkan']);
+        if (! $user || ! $user->aktif) {
+
+            // Catat jika akun dinonaktifkan saat sesi masih berjalan
+            if ($user) {
+                LogAktivitas::catat(
+                    'admin.sesi_dihentikan',
+                    pelaku: $user,
+                    detail: ['alasan' => 'akun dinonaktifkan']
+                );
+            }
 
             Auth::guard('admin')->logout();
+
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return redirect()
                 ->route('admin.masuk')
-                ->withErrors(['email' => 'Akun ini dinonaktifkan. Hubungi admin.']);
+                ->withErrors([
+                    'email' => 'Akun ini dinonaktifkan. Hubungi admin.'
+                ]);
         }
 
         return $next($request);

@@ -3,13 +3,14 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     public const PERAN_ADMIN = 'admin';
@@ -21,6 +22,7 @@ class User extends Authenticatable
     ];
 
     // peran dan aktif sengaja tidak di sini: input form tidak boleh bisa menaikkan hak akses.
+
     /**
      * The attributes that are mass assignable.
      *

@@ -1,17 +1,5 @@
 <?php
 
-namespace Tests\Feature;
-
-// use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-
-class ExampleTest extends TestCase
-{
-    /**
-     * A basic test example.
-     */
-    public function test_halaman_awal_mengarah_ke_order(): void
-    {
-        $this->get('/')->assertRedirect('/order');
-    }
-}
+test('halaman awal mengarah ke order', function () {
+    $this->get('/')->assertRedirect('/order');
+});

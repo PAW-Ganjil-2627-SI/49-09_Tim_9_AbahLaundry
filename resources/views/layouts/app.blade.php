@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@yield('title', 'Laundry Abah')</title>
+    <title>@hasSection('title')@yield('title')@else @yield('judul', 'Laundry Abah')@endif</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=swap" />
     <link rel="stylesheet" href="{{ asset('css/base.css') }}?v={{ filemtime(public_path('css/base.css')) }}" />
+    <link rel="stylesheet" href="{{ asset('css/bahan.css') }}?v={{ filemtime(public_path('css/bahan.css')) }}" />
     @stack('styles')
     {{-- Gerak dimuat terakhir supaya menimpa transisi di CSS halaman. Alasannya ada di motion.css. --}}
     <link rel="stylesheet" href="{{ asset('css/motion.css') }}?v={{ filemtime(public_path('css/motion.css')) }}" />
@@ -32,6 +33,9 @@
           @endphp
           <div class="menu-admin">
             <a href="{{ route('admin.order.index') }}" class="{{ request()->routeIs('admin.order.*') ? 'aktif' : '' }}" @if (request()->routeIs('admin.order.*')) aria-current="page" @endif>Kelola pesanan</a>
+            <a href="{{ route('pelanggan.index') }}" class="{{ request()->routeIs('pelanggan.*') ? 'aktif' : '' }}" @if (request()->routeIs('pelanggan.*')) aria-current="page" @endif>Data pelanggan</a>
+            <a href="{{ route('bahan.index') }}" class="{{ request()->routeIs('bahan.*') ? 'aktif' : '' }}" @if (request()->routeIs('bahan.*')) aria-current="page" @endif>Kelola stock</a>
+            <a href="{{ route('admin.mesin.index') }}" class="{{ request()->routeIs('admin.mesin.*') ? 'aktif' : '' }}" @if (request()->routeIs('admin.mesin.*')) aria-current="page" @endif>Mesin &amp; Peralatan</a>
             <a href="{{ route('admin.komplain.index') }}" class="{{ request()->routeIs('admin.komplain.*') ? 'aktif' : '' }}" @if (request()->routeIs('admin.komplain.*')) aria-current="page" @endif>
               Komplain
               @if ($komplainBaru > 0)
@@ -69,6 +73,7 @@
     {{-- Isi halaman di sebelah kanan navbar samping (flex di base.css). --}}
     <div class="halaman">
       @yield('content')
+      @yield('isi')
     </div>
     <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
     @stack('scripts')

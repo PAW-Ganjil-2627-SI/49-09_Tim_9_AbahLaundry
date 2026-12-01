@@ -8,13 +8,16 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PastikanPeran
 {
-    // Dipakai setelah auth:admin, contoh: peran:admin atau peran:admin,operator.
-    // Penolakan dicatat ke log audit oleh penanganan 403 di bootstrap/app.php.
+    // Dipakai setelah auth:admin
+    // Contoh: peran:admin atau peran:admin,operator
     public function handle(Request $request, Closure $next, string ...$peran): Response
     {
         $user = $request->user('admin');
 
-        abort_unless($user && $user->punyaPeran(...$peran), 403);
+        // Periksa apakah user memiliki salah satu peran yang diizinkan
+        if (! $user || ! $user->punyaPeran(...$peran)) {
+            abort(403, 'Anda tidak memiliki izin untuk mengakses halaman ini.');
+        }
 
         return $next($request);
     }
