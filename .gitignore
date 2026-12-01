@@ -1,12 +1,34 @@
+<<<<<<< HEAD
+/.phpunit.cache
+=======
+>>>>>>> 8f48c7e7e8279ae4acc109759048b535d95eab14
 /node_modules
 /public/build
 /public/hot
 /public/storage
 /storage/*.key
+<<<<<<< HEAD
+/storage/pail
+=======
+>>>>>>> 8f48c7e7e8279ae4acc109759048b535d95eab14
 /vendor
 .env
 .env.backup
 .env.production
+<<<<<<< HEAD
+.phpactor.json
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
+/auth.json
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+=======
 .phpunit.result.cache
 Homestead.json
 Homestead.yaml
@@ -16,3 +38,4 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+>>>>>>> 8f48c7e7e8279ae4acc109759048b535d95eab14

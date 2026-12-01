@@ -8,11 +8,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PastikanPeran
 {
+    // Dipakai setelah auth:admin
+    // Contoh: peran:admin atau peran:admin,operator
     public function handle(Request $request, Closure $next, string ...$peran): Response
     {
-        $user = $request->user();
+        $user = $request->user('admin');
 
-        if (! $user || ! in_array($user->peran, $peran, true)) {
+        // Periksa apakah user memiliki salah satu peran yang diizinkan
+        if (! $user || ! $user->punyaPeran(...$peran)) {
             abort(403, 'Anda tidak memiliki izin untuk mengakses halaman ini.');
         }
 

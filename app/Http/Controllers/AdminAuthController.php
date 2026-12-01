@@ -29,7 +29,7 @@ class AdminAuthController extends Controller
             'password' => 'Kata sandi',
         ]);
 
-        // Akun nonaktif gagal dengan pesan yang sama, supaya email terdaftar tidak bisa ditebak.
+        // Login administrator
         $berhasil = Auth::guard('admin')->attempt([
             'email'    => $data['email'],
             'password' => $data['password'],
@@ -37,7 +37,7 @@ class AdminAuthController extends Controller
         ]);
 
         if (! $berhasil) {
-            //LogAktivitas::catat('admin.masuk_gagal', email: $data['email']);
+            LogAktivitas::catat('admin.masuk_gagal', email: $data['email']);
 
             return back()
                 ->withInput($request->only('email'))
@@ -46,17 +46,19 @@ class AdminAuthController extends Controller
 
         $request->session()->regenerate();
 
-       //LogAktivitas::catat('admin.masuk');
+        // Catat aktivitas login
+        LogAktivitas::catat('admin.masuk');
 
-        return redirect()->intended(route('pelanggan.index'));
-        //return redirect()->intended(route('bahan.index'));
+        return redirect()->intended(route('admin.order.index'));
     }
 
     public function keluar(Request $request): RedirectResponse
     {
-        //LogAktivitas::catat('admin.keluar');
+        // Catat aktivitas logout
+        LogAktivitas::catat('admin.keluar');
 
         Auth::guard('admin')->logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

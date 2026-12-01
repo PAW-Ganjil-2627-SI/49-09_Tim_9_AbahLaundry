@@ -7,6 +7,40 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Akses admin
+
+Halaman `/admin/*` hanya bisa dibuka setelah masuk lewat `/admin/masuk` (email dan kata sandi dari tabel `users`).
+Sesi admin terpisah dari sesi pelanggan.
+
+| Peran | Lihat dan ubah pesanan | Hapus pesanan | Audit aktivitas |
+|---|---|---|---|
+| admin | ya | ya | ya |
+| operator | ya | tidak | tidak |
+
+Setelah menarik perubahan ini, jalankan `php artisan migrate` lalu `php artisan db:seed --class=UserSeeder`.
+Seeder memberi `admin@gmail.com` dan `ilham@gmail.com` peran admin, `test@gmail.com` peran operator, dan tidak berjalan
+di `APP_ENV=production`. Akun `users` yang sudah ada sebelum migrasi otomatis menjadi operator.
+
+Lapisan pengamannya, berurutan: `auth:admin` (sudah masuk), `akun.aktif` (akun belum dinonaktifkan), `tanpa-cache`
+(browser tidak menyimpan halaman), `peran:...` (peran sesuai), lalu `can:...` (policy `PesananPolicy` per aksi).
+Percobaan masuk dibatasi 5 kali per menit per email dan IP. Masuk, keluar, gagal masuk, ubah dan hapus pesanan,
+pembatalan oleh pelanggan, dan setiap 403 di area admin dicatat di tabel `log_aktivitas`, bisa dilihat admin di `/admin/audit`.
+
+## Pembayaran QRIS
+
+Setelah admin mengisi berat dan total harga, pelanggan melihat tombol "Bayar dengan QRIS" di Cek Pesanan. Halaman bayar
+membuat QRIS dinamis dari QRIS statis toko, berisi nominal `total_harga + ongkir`. Pelanggan scan, bayar, lalu menekan
+"Saya sudah bayar". Admin mencocokkan dengan mutasi di aplikasi merchant dan menekan "Tandai lunas" di Kelola pesanan.
+Pembayaran tidak terkonfirmasi otomatis: tidak ada penyedia pembayaran di tengah.
+
+Pemasangan:
+
+1. `composer require bacon/bacon-qr-code` (penggambar kode QR, murni PHP).
+2. `php artisan migrate` (menambah `status_bayar`, `metode_bayar`, `dibayar_pada` di `data_pesanan`).
+3. Scan gambar QRIS statis toko dengan pemindai QR apa saja, salin teksnya (diawali `000201010211`), lalu tempel
+   ke `.env` sebagai `QRIS_STATIS=...` (satu baris, tanpa spasi tambahan). Jalankan `php artisan config:clear`.
+
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
@@ -25,21 +59,29 @@ Laravel is accessible, powerful, and provides tools required for large, robust a
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
 
-## Agentic Development
+## Laravel Sponsors
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
 
-```bash
-composer require laravel/boost --dev
+### Premium Partners
 
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+- **[Vehikl](https://vehikl.com/)**
+- **[Tighten Co.](https://tighten.co)**
+- **[WebReinvent](https://webreinvent.com/)**
+- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
+- **[64 Robots](https://64robots.com)**
+- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
+- **[Cyber-Duck](https://cyber-duck.co.uk)**
+- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
+- **[Jump24](https://jump24.co.uk)**
+- **[Redberry](https://redberry.international/laravel/)**
+- **[Active Logic](https://activelogic.com)**
+- **[byte5](https://byte5.de)**
+- **[OP.GG](https://op.gg)**
 
 ## Contributing
 

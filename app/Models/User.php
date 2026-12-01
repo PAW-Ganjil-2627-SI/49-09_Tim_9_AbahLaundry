@@ -13,6 +13,16 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const PERAN_ADMIN = 'admin';
+    public const PERAN_OPERATOR = 'operator';
+
+    public const LABEL_PERAN = [
+        self::PERAN_ADMIN => 'Admin',
+        self::PERAN_OPERATOR => 'Operator',
+    ];
+
+    // peran dan aktif sengaja tidak di sini: input form tidak boleh bisa menaikkan hak akses.
+
     /**
      * The attributes that are mass assignable.
      *
@@ -44,6 +54,22 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'aktif' => 'boolean',
         ];
+    }
+
+    public function punyaPeran(string ...$peran): bool
+    {
+        return in_array($this->peran, $peran, true);
+    }
+
+    public function adalahAdmin(): bool
+    {
+        return $this->punyaPeran(self::PERAN_ADMIN);
+    }
+
+    public function getLabelPeranAttribute(): string
+    {
+        return self::LABEL_PERAN[$this->peran] ?? ucfirst((string) $this->peran);
     }
 }

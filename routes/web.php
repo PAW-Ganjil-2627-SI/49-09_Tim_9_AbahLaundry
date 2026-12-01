@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminAuditController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminKomplainController;
@@ -11,13 +10,36 @@ use App\Http\Controllers\BantuanController;
 use App\Http\Controllers\MesinController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PelangganController;
+use Illuminate\Support\Facades\Route;
 
-// Redirect halaman awal ke daftar pelanggan (akan diarahkan ke login admin jika belum masuk)
-Route::redirect('/', '/pelanggan')->name('beranda');
+Route::redirect('/', '/order')->name('beranda');
 
-// Route Pelanggan dilindungi middleware auth:admin & peran
+Route::get('/order', [OrderController::class, 'create'])->name('order.create');
+Route::post('/order', [OrderController::class, 'store'])->name('order.store');
+Route::get('/bantuan', BantuanController::class)->name('bantuan');
+
+// Akun pelanggan. Percobaan masuk dan daftar dibatasi 6 kali per menit per alamat IP.
+Route::middleware('guest:pelanggan')->group(function () {
+    Route::get('/masuk', [AuthController::class, 'formMasuk'])->name('masuk');
+    Route::post('/masuk', [AuthController::class, 'masuk'])->middleware('throttle:6,1')->name('masuk.proses');
+    Route::get('/daftar', [AuthController::class, 'formDaftar'])->name('daftar');
+    Route::post('/daftar', [AuthController::class, 'daftar'])->middleware('throttle:6,1')->name('daftar.proses');
+});
+
+Route::middleware('auth:pelanggan')->group(function () {
+    Route::post('/keluar', [AuthController::class, 'keluar'])->name('keluar');
+    Route::get('/data-order', [OrderController::class, 'index'])->name('order.index');
+    Route::delete('/data-order/{pesanan}', [OrderController::class, 'batal'])->name('order.batal');
+    Route::get('/data-order/{pesanan}/struk', [OrderController::class, 'struk'])->name('order.struk');
+    Route::post('/data-order/{pesanan}/terima', [OrderController::class, 'terima'])->name('order.terima');
+    Route::get('/data-order/{pesanan}/komplain', [OrderController::class, 'komplain'])->name('order.komplain');
+    Route::post('/data-order/{pesanan}/komplain', [OrderController::class, 'kirimKomplain'])->name('order.komplain.kirim');
+    Route::get('/data-order/{pesanan}/bayar', [OrderController::class, 'bayar'])->name('order.bayar');
+    Route::post('/data-order/{pesanan}/bayar', [OrderController::class, 'laporBayar'])->name('order.bayar.lapor');
+});
+
+// Data pelanggan (dikelola admin). Admin dan operator boleh lihat, tambah, dan ubah; hapus hanya admin.
 Route::middleware(['auth:admin', 'akun.aktif', 'tanpa-cache'])->group(function () {
-    // Admin dan Operator boleh lihat, tambah, dan edit pelanggan
     Route::middleware('peran:admin,operator')->group(function () {
         Route::get('/pelanggan', [PelangganController::class, 'index'])->name('pelanggan.index');
         Route::get('/pelanggan/create', [PelangganController::class, 'create'])->name('pelanggan.create');
@@ -26,32 +48,24 @@ Route::middleware(['auth:admin', 'akun.aktif', 'tanpa-cache'])->group(function (
         Route::put('/pelanggan/{pelanggan}', [PelangganController::class, 'update'])->name('pelanggan.update');
     });
 
-    // Khusus Admin yang boleh menghapus pelanggan
     Route::delete('/pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])
         ->middleware('peran:admin')
         ->name('pelanggan.destroy');
 });
-Route::redirect('/', '/bahan');
 
-Route::middleware('guest:pelanggan')->group(function () {
-    Route::get('/masuk', [AuthController::class, 'formMasuk'])->name('masuk');
-    Route::post('/masuk', [AuthController::class, 'masuk'])->middleware('throttle:6,1')->name('masuk.proses');
-    Route::get('/daftar', [AuthController::class, 'formDaftar'])->name('daftar');
-    Route::post('/daftar', [AuthController::class, 'daftar'])->middleware('throttle:6,1')->name('daftar.proses');
-});
-
+// Area admin. Operator boleh mengubah pesanan; hapus pesanan dan audit hanya untuk admin.
 Route::prefix('admin')->name('admin.')->group(function () {
-    Route::redirect('/', '/bahan');
+    Route::redirect('/', '/admin/order');
 
     Route::middleware('guest:admin')->group(function () {
         Route::get('/masuk', [AdminAuthController::class, 'formMasuk'])->name('masuk');
         Route::post('/masuk', [AdminAuthController::class, 'masuk'])->middleware('throttle:admin-masuk')->name('masuk.proses');
     });
 
-    Route::middleware(['auth:admin'])->group(function () {
+    Route::middleware(['auth:admin', 'akun.aktif', 'tanpa-cache'])->group(function () {
         Route::post('/keluar', [AdminAuthController::class, 'keluar'])->name('keluar');
 
-        // Bisa diakses oleh role ADMIN dan OPERATOR
+        // Admin dan operator
         Route::middleware('peran:admin,operator')->group(function () {
             Route::get('/order', [AdminOrderController::class, 'index'])->name('order.index');
             Route::get('/order/{pesanan}/struk', [AdminOrderController::class, 'struk'])->middleware('can:view,pesanan')->name('order.struk');
@@ -61,30 +75,29 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('/komplain/{komplain}', [AdminKomplainController::class, 'update'])->name('komplain.update');
             Route::delete('/order/{pesanan}', [AdminOrderController::class, 'destroy'])->middleware('can:delete,pesanan')->name('order.destroy');
 
-            // Fitur Mesin: Lihat, Tambah, & Edit (Admin + Operator)
+            // Mesin: lihat, tambah, ubah
             Route::get('/mesin', [MesinController::class, 'index'])->name('mesin.index');
             Route::post('/mesin', [MesinController::class, 'store'])->name('mesin.store');
             Route::get('/mesin/{kode}/edit', [MesinController::class, 'edit'])->name('mesin.edit');
             Route::put('/mesin/{kode}', [MesinController::class, 'update'])->name('mesin.update');
         });
 
-        // Khusus role ADMIN saja
+        // Khusus admin
         Route::middleware('peran:admin')->group(function () {
             Route::get('/audit', [AdminAuditController::class, 'index'])->name('audit');
 
-            // Fitur Mesin: Hapus (Hanya Admin)
+            // Mesin: hapus
             Route::get('/mesin/{kode}/hapus', [MesinController::class, 'hapus'])->name('mesin.hapus');
         });
     });
 });
-});
 
-// Manajemen Bahan Pembersih
-Route::middleware(['auth:admin'])
+// Manajemen bahan pembersih
+Route::middleware(['auth:admin', 'akun.aktif', 'tanpa-cache'])
     ->prefix('bahan')
     ->name('bahan.')
     ->group(function () {
-        // Admin & Operator: Lihat, Tambah, dan Edit
+        // Admin dan operator: lihat, tambah, ubah
         Route::middleware('peran:admin,operator')->group(function () {
             Route::get('/', [BahanController::class, 'index'])->name('index');
             Route::get('/tambah', [BahanController::class, 'create'])->name('create');
@@ -93,7 +106,7 @@ Route::middleware(['auth:admin'])
             Route::put('/edit/{id}', [BahanController::class, 'update'])->name('update');
         });
 
-        // Khusus Admin: Hapus data bahan
+        // Khusus admin: hapus
         Route::middleware('peran:admin')->group(function () {
             Route::delete('/hapus/{id}', [BahanController::class, 'destroy'])->name('destroy');
         });

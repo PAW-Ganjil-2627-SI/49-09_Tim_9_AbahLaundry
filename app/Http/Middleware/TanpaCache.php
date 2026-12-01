@@ -8,14 +8,20 @@ use Symfony\Component\HttpFoundation\Response;
 
 class TanpaCache
 {
+    // Mencegah halaman admin ditampilkan kembali dari cache browser
+    // setelah pengguna melakukan logout.
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
 
-        return $response->withHeaders([
-            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-            'Pragma'        => 'no-cache',
-            'Expires'       => 'Sat, 01 Jan 2000 00:00:00 GMT',
-        ]);
+        $response->headers->set(
+            'Cache-Control',
+            'no-store, no-cache, must-revalidate, max-age=0, private'
+        );
+
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
+
+        return $response;
     }
 }

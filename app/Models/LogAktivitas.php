@@ -3,46 +3,106 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class LogAktivitas extends Model
 {
+    public const UPDATED_AT = null;
+
+    public const LABEL = [
+        'admin.masuk'                  => 'Admin masuk',
+        'admin.masuk_gagal'            => 'Percobaan masuk gagal',
+        'admin.keluar'                 => 'Admin keluar',
+        'admin.sesi_dihentikan'        => 'Sesi dihentikan',
+        'akses.ditolak'                => 'Akses ditolak',
+        'pesanan.diubah'               => 'Pesanan diubah',
+        'pesanan.dihapus'              => 'Pesanan dihapus',
+        'pesanan.dibatalkan_pelanggan' => 'Pesanan dibatalkan pelanggan',
+        'pesanan.diterima_pelanggan'   => 'Pelanggan konfirmasi cucian diterima',
+        'komplain.dibuat'              => 'Pelanggan mengirim komplain',
+        'komplain.ditanggapi'          => 'Komplain ditanggapi',
+        'pembayaran.dilaporkan'        => 'Pelanggan melapor sudah bayar',
+        'pembayaran.dikonfirmasi'      => 'Pembayaran dikonfirmasi lunas',
+        'pembayaran.dibatalkan'        => 'Status lunas dibatalkan',
+    ];
+
     protected $table = 'log_aktivitas';
-    public $timestamps = false;
+
     protected $guarded = [];
 
-    public static function catat(string $aksi, ?string $keterangan = null): void
+    protected $casts = [
+        'detail' => 'array',
+    ];
+
+    protected static function booted(): void
     {
-        if (! Schema::hasTable('log_aktivitas')) {
-            return;
-        }
+        // Log aktivitas tidak boleh diubah atau dihapus.
+        static::updating(fn () => false);
+        static::deleting(fn () => false);
+    }
 
-        $data = [];
-        $user = Auth::guard('admin')->user() ?? Auth::user();
+    public static function catat(
+        string $aksi,
+        ?Model $subjek = null,
+        array $detail = [],
+        ?User $pelaku = null,
+        ?string $email = null,
+    ): self {
+        $request = request();
 
-        if (Schema::hasColumn('log_aktivitas', 'user_id')) {
-            $data['user_id'] = $user?->id;
-        }
-        if (Schema::hasColumn('log_aktivitas', 'aksi')) {
-            $data['aksi'] = $aksi;
-        }
-        if (Schema::hasColumn('log_aktivitas', 'keterangan')) {
-            $data['keterangan'] = $keterangan;
-        }
-        if (Schema::hasColumn('log_aktivitas', 'ip_address')) {
-            $data['ip_address'] = request()->ip();
-        }
-        if (Schema::hasColumn('log_aktivitas', 'created_at')) {
-            $data['created_at'] = now();
-        }
+        // Pelaku otomatis diambil dari guard admin.
+        $pelaku ??= $request->is('admin', 'admin/*')
+            ? auth('admin')->user()
+            : null;
 
-        static::create($data);
+        return self::create([
+            'id_user'      => $pelaku?->getKey(),
+            'email_dicoba' => $email !== null
+                ? Str::limit($email, 255, '')
+                : null,
+            'aksi'         => $aksi,
+            'subjek'       => $subjek ? class_basename($subjek) : null,
+            'id_subjek'    => $subjek?->getKey(),
+            'detail'       => $detail ?: null,
+            'ip_address'   => $request->ip(),
+            'user_agent'   => Str::limit(
+                (string) $request->userAgent(),
+                255,
+                ''
+            ),
+        ]);
+    }
 
-class LogAktivitas extends Model
-{
-    public static function catat(string $aksi, ?string $email = null, mixed ...$detail): void
+    public function pelaku(): BelongsTo
     {
-        // Placeholder sementara agar proses login, gagal login, dan logout berjalan normal tanpa error
+        return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function getLabelAttribute(): string
+    {
+        return self::LABEL[$this->aksi] ?? $this->aksi;
+    }
+
+    public function getRingkasanAttribute(): string
+    {
+        $detail = $this->detail ?? [];
+
+        if (isset($detail['sebelum'], $detail['sesudah'])) {
+            return collect($detail['sesudah'])
+                ->map(fn ($baru, $kolom) =>
+                    $kolom . ': ' .
+                    ($detail['sebelum'][$kolom] ?? '-') .
+                    ' ke ' . $baru
+                )
+                ->implode('; ');
+        }
+
+        return collect($detail)
+            ->map(fn ($nilai, $kunci) =>
+                $kunci . ': ' .
+                (is_array($nilai) ? implode('/', $nilai) : $nilai)
+            )
+            ->implode(', ');
     }
 }
