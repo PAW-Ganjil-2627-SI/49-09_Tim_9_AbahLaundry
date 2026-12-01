@@ -26,25 +26,66 @@
 .tombol-utama { padding: 0 28px; }
 
 /* pencarian */
-.cari {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 24px;
+form.cari {
+  display: flex !important;
+  align-items: center !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--line-input) !important;
+  border-radius: var(--r-pill) !important;
+  padding: 4px !important; /* Memberikan jarak di dalam kotak */
+  margin-bottom: 24px !important;
+  width: 100% !important;
+  max-width: 520px !important;
+  box-sizing: border-box !important;
 }
-.cari input {
-  flex: 1 1 260px;
-  height: 48px;
-  padding: 0 16px;
-  border: 1px solid var(--line-input);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
+
+form.cari:hover {
+  border-color: var(--mute) !important;
 }
-.cari input::placeholder { color: var(--placeholder); }
-.cari input:hover { border-color: var(--mute); }
-.cari input:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand); outline-offset: 0; }
+
+form.cari:focus-within {
+  border-color: var(--brand) !important;
+  outline: 2px solid var(--brand) !important;
+  outline-offset: 0 !important;
+}
+
+form.cari input[type="search"] {
+  flex: 1 1 auto !important;
+  height: 40px !important;
+  padding: 0 16px !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  font: inherit !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+form.cari input[type="search"]::placeholder { 
+  color: var(--placeholder) !important; 
+}
+
+form.cari button,
+form.cari .tombol,
+form.cari .tombol-garis {
+  flex-shrink: 0 !important;
+  height: 40px !important;
+  padding: 0 20px !important;
+  border-radius: var(--r-pill) !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+
+/* Jika tombol utama di dalam form butuh warna solid */
+form.cari button.tombol {
+  background: var(--brand) !important;
+  color: #fff !important;
+  border: none !important;
+}
 
 /* konfirmasi hapus: garis merah tipis, bukan kotak berwarna */
 .kabar-hapus .kabar-judul { color: var(--err-ink); }

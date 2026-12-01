@@ -23,9 +23,12 @@
       {{-- Tombol ini baru ditampilkan app.js. Tanpa JavaScript menu tetap tampil sebagai daftar di bawah logo. --}}
       <button type="button" class="tombol-menu" id="tombol-menu" aria-controls="menu-utama" aria-expanded="false" hidden>Menu</button>
       <nav id="menu-utama" aria-label="Menu utama">
-        <a href="{{ route('order.create') }}" class="{{ request()->routeIs('order.create') ? 'aktif' : '' }}" @if (request()->routeIs('order.create')) aria-current="page" @endif>Order</a>
-        <a href="{{ route('order.index') }}" class="{{ request()->routeIs('order.index') ? 'aktif' : '' }}" @if (request()->routeIs('order.index')) aria-current="page" @endif>Cek pesanan</a>
-        <a href="{{ route('bantuan') }}" class="{{ request()->routeIs('bantuan') ? 'aktif' : '' }}" @if (request()->routeIs('bantuan')) aria-current="page" @endif>Bantuan</a>
+        @guest('admin')
+          <a href="{{ route('order.create') }}" class="{{ request()->routeIs('order.create') ? 'aktif' : '' }}" @if (request()->routeIs('order.create')) aria-current="page" @endif>Order</a>
+          <a href="{{ route('order.index') }}" class="{{ request()->routeIs('order.index') ? 'aktif' : '' }}" @if (request()->routeIs('order.index')) aria-current="page" @endif>Cek pesanan</a>
+          <a href="{{ route('bantuan') }}" class="{{ request()->routeIs('bantuan') ? 'aktif' : '' }}" @if (request()->routeIs('bantuan')) aria-current="page" @endif>Bantuan</a>
+        @endguest
+
         @auth('admin')
           @php
             $admin = auth('admin')->user();
@@ -37,7 +40,7 @@
             <a href="{{ route('bahan.index') }}" class="{{ request()->routeIs('bahan.*') ? 'aktif' : '' }}" @if (request()->routeIs('bahan.*')) aria-current="page" @endif>Kelola stock</a>
             <a href="{{ route('admin.mesin.index') }}" class="{{ request()->routeIs('admin.mesin.*') ? 'aktif' : '' }}" @if (request()->routeIs('admin.mesin.*')) aria-current="page" @endif>Mesin &amp; Peralatan</a>
             <a href="{{ route('admin.komplain.index') }}" class="{{ request()->routeIs('admin.komplain.*') ? 'aktif' : '' }}" @if (request()->routeIs('admin.komplain.*')) aria-current="page" @endif>
-              Komplain
+              Kelola Komplain
               @if ($komplainBaru > 0)
                 <span class="lencana">{{ $komplainBaru }}<span class="sr-only"> komplain baru</span></span>
               @endif

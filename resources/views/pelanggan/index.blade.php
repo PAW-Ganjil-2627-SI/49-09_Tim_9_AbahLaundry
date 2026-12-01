@@ -41,7 +41,7 @@
 
   <form method="get" action="{{ route('pelanggan.index') }}" class="cari" role="search">
     <label for="cari" class="sr">Cari pelanggan</label>
-    <input type="search" id="cari" name="cari" value="{{ $cari }}" placeholder="Cari nama atau no. telepon">
+    <input type="search" id="cari" name="cari" value="{{ $cari }}" placeholder="Cari nama atau no. telepon" autocomplete="off">
     <button type="submit" class="tombol">Cari</button>
     @if ($cari != '')
       <a class="tombol-garis" href="{{ route('pelanggan.index') }}">Reset</a>

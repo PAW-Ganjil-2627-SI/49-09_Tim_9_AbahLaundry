@@ -263,7 +263,6 @@ h2 { color: var(--brand-strong); font-size: var(--t-besar); font-weight: 650; le
   gap: 4px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--on-brand) 35%, var(--brand));
 }
 .navbar .menu-akun { margin-top: auto; }
 
