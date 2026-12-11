@@ -42,6 +42,11 @@ class Pelanggan extends Authenticatable
         );
     }
 
+    public function punyaAkun(): bool
+    {
+        return filled($this->password);
+    }
+
     // Menyamakan format nomor telepon pelanggan.
     public static function normalisasiTelepon(string $nomor): string
     {

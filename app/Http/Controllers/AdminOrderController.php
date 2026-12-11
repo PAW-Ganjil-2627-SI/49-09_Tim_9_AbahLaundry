@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\LogAktivitas;
+use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -20,6 +23,87 @@ class AdminOrderController extends Controller
         return view('admin.order', compact('pesanan'));
     }
 
+
+    public function create(): View
+    {
+        return view('admin.order-baru', [
+            'layanan'    => config('layanan.daftar'),
+            'ongkir'     => config('layanan.ongkir'),
+            'areaGratis' => ucfirst(config('layanan.area_gratis_ongkir')),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $daftar = collect(config('layanan.daftar'))->keyBy('nama');
+
+        $data = $request->validate([
+            'nama'         => ['required', 'string', 'max:100'],
+            'telepon'      => ['required', 'string', 'regex:/^\+?[0-9\s\-]{8,20}$/'],
+            'layanan'      => ['required', Rule::in($daftar->keys()->all())],
+            'total_berat'  => ['required', 'integer', 'min:1', 'max:100000'],
+            'metode_ambil' => ['required', Rule::in(array_keys(Pesanan::METODE_AMBIL))],
+            'alamat'       => ['required_if:metode_ambil,antar', 'nullable', 'string'],
+            'catatan'      => ['nullable', 'string'],
+        ], [
+            'layanan.required'      => 'Pilih salah satu layanan.',
+            'telepon.regex'         => 'Nomor WhatsApp tidak valid. Contoh: 081234567890.',
+            'total_berat.min'       => 'Isi berat atau jumlah cucian.',
+            'metode_ambil.required' => 'Tanyakan dulu: cucian diantar atau diambil sendiri?',
+            'alamat.required_if'    => 'Alamat antar wajib diisi kalau cucian diantar.',
+            'required'              => ':attribute wajib diisi.',
+        ], [
+            'nama' => 'Nama', 'telepon' => 'Nomor WhatsApp', 'total_berat' => 'Berat atau jumlah',
+        ]);
+
+        $telepon   = Pelanggan::normalisasiTelepon($data['telepon']);
+        $pelanggan = Pelanggan::where('no_telepon', $telepon)->first();
+        $diantar   = $data['metode_ambil'] === 'antar';
+
+        // Diantar = pelanggan harus bisa memantau pesanan lewat akunnya.
+        if ($diantar && ! $pelanggan?->punyaAkun()) {
+            return back()->withInput()->withErrors([
+                'telepon' => 'Pelanggan ini belum punya akun. Minta ia mendaftar di halaman Daftar dengan nomor ini, lalu simpan pesanan lagi.',
+            ]);
+        }
+
+        $info   = $daftar[$data['layanan']];
+        $ongkir = $diantar
+            ? (Str::contains(Str::lower($data['alamat']), config('layanan.area_gratis_ongkir')) ? 0 : config('layanan.ongkir'))
+            : 0;
+
+        $baru = DB::transaction(function () use ($data, $info, $ongkir, $telepon, $pelanggan, $diantar) {
+            $pelanggan ??= Pelanggan::create(['nama' => $data['nama'], 'no_telepon' => $telepon]);
+
+            return $pelanggan->pesanan()->create([
+                'sumber'         => 'walkin',
+                'metode_ambil'   => $data['metode_ambil'],
+                'layanan'        => $data['layanan'],
+                'harga'          => $info['harga'],
+                'no_telepon'     => $telepon,
+                'tanggal_pickup' => now()->toDateString(),
+                'alamat'         => $diantar ? $data['alamat'] : 'Diambil sendiri di tempat',
+                'notes'          => $data['catatan'] ?? null,
+                'ongkir'         => $ongkir,
+                'total_berat'    => (int) $data['total_berat'],
+                'total_harga'    => (int) $data['total_berat'] * (int) $info['harga'],
+                'status'         => 'proses', // langsung lompat tahap "Menunggu dijemput"
+            ]);
+        });
+
+        LogAktivitas::catat('pesanan.dibuat_admin', $baru, [
+            'layanan'      => $baru->layanan,
+            'metode_ambil' => $baru->metode_ambil,
+            'total_harga'  => $baru->total_harga,
+        ]);
+
+        return $this->kembaliKeBaris($baru->id_pesanan)->with('aksi', [
+            'jenis' => 'ubah',
+            'id'    => $baru->id_pesanan,
+            'judul' => 'Pesanan tersimpan.',
+            'isi'   => "Pesanan #{$baru->id_pesanan} langsung berstatus sedang dikerjakan.",
+        ]);
+    }
     // Umpan balik disimpan di session 'aksi'. Yang selesai tampil sebagai pita hijau di atas halaman
     // (admin/notifikasi.blade.php, hilang sendiri setelah 5 detik). Yang gagal tampil sebagai baris di bawah
     // baris yang salah (admin/hasil.blade.php). Redirect membawa anchor supaya baris itu langsung terlihat.
@@ -83,6 +167,10 @@ class AdminOrderController extends Controller
 
         // Waktu pengantaran mengikuti status. Kembali ke tahap sebelum diantar menghapus keduanya,
         // dan dari diterima kembali ke diantar (misalnya pelanggan salah tekan) menghapus waktu terima.
+        if ($data[$statusField] === 'diterima' && $pesanan->status !== 'diterima') {
+            $ubahan['diterima_pada'] = now();
+        }
+
         if ($data[$statusField] === 'diantar' && $pesanan->status !== 'diantar') {
             $ubahan['diantar_pada'] = $pesanan->status === 'diterima' ? $pesanan->diantar_pada : now();
             $ubahan['diterima_pada'] = null;

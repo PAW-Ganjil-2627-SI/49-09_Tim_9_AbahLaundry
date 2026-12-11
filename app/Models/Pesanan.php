@@ -56,7 +56,7 @@ class Pesanan extends Model
     protected $fillable = [
         'id_pelanggan', 'layanan', 'harga', 'no_telepon', 'tanggal_pickup',
         'alamat', 'notes', 'ongkir', 'total_berat', 'total_harga', 'status',
-        'status_bayar', 'metode_bayar', 'dibayar_pada', 'diantar_pada', 'diterima_pada',
+        'status_bayar', 'metode_bayar', 'dibayar_pada', 'diantar_pada', 'diterima_pada', 'sumber', 'metode_ambil',
     ];
 
     protected $casts = [
@@ -143,11 +143,46 @@ class Pesanan extends Model
     // Pilihan status di halaman admin. Pesanan yang sudah diterima menampilkan status itu apa adanya.
     public function statusUntukAdmin(): array
     {
-        return $this->status === 'diterima' ? self::STATUS : self::STATUS_ADMIN;
+        if ($this->status === 'diterima') {
+            return self::STATUS;
+        }
+
+        if ($this->diambilSendiri()) {
+            return ['pending', 'proses', 'selesai', 'diterima'];
+        }
+
+        return self::STATUS_ADMIN;
     }
 
     public function pelanggan(): BelongsTo
     {
         return $this->belongsTo(Pelanggan::class, 'id_pelanggan', 'id_pelanggan');
+    }
+
+    public const METODE_AMBIL = [
+    'antar' => 'Diantar',
+    'ambil' => 'Diambil sendiri',
+    ];
+
+    public function diambilSendiri(): bool
+    {
+        return $this->metode_ambil === 'ambil';
+    }
+
+    public function adalahWalkin(): bool
+    {
+        return $this->sumber === 'walkin';
+    }
+
+// Link WhatsApp untuk mengabari pelanggan yang mengambil sendiri.
+    public function getLinkWaAttribute(): string
+    {
+        $nomor = preg_replace('/\D+/', '', $this->no_telepon);
+        $nomor = str_starts_with($nomor, '0') ? '62'.substr($nomor, 1) : $nomor;
+
+        $pesan = 'Halo '.($this->pelanggan->nama ?? 'Kak').', cucian Anda di Laundry Abah (pesanan #'.$this->id_pesanan
+            .') sudah selesai dan bisa diambil. Total Rp'.number_format($this->total_bayar, 0, ',', '.').'. Terima kasih!';
+
+        return 'https://wa.me/'.$nomor.'?text='.rawurlencode($pesan);
     }
 }
