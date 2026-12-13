@@ -5,6 +5,21 @@
   padding: 0;
 }
 
+.halaman-mesin,
+.halaman-sempit {
+  padding: 28px 32px;
+}
+
+.halaman-mesin h1,
+.halaman-sempit h1 {
+  margin-bottom: 6px;
+}
+
+.halaman-mesin .judul-halaman,
+.halaman-sempit .judul-halaman {
+  margin-bottom: 22px;
+}
+
 body {
   font-family: 'Outfit', sans-serif;
   background-color: #f4f6f9;
