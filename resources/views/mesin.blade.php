@@ -7,6 +7,9 @@
 
 @section('content')
 
+  <div class="halaman-mesin">
+    {{-- seluruh isi judul, 4 kartu ringkasan, form tambah, dan tabel tetap di sini --}}
+
   <div class="judul-halaman">
     <h1>Mesin &amp; Peralatan</h1>
     <p class="sub">Kelola mesin cuci, pengering, dan peralatan Laundry Abah.</p>
@@ -143,7 +146,7 @@
       </table>
     </div>
   </section>
-
+</div>
 @endsection
 
 @push('scripts')
