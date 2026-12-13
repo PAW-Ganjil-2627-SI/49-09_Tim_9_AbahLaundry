@@ -111,3 +111,7 @@ Route::middleware(['auth:admin', 'akun.aktif', 'tanpa-cache'])
             Route::delete('/hapus/{id}', [BahanController::class, 'destroy'])->name('destroy');
         });
     });
+
+Route::get('/api/bahan', function () {
+return \App\Models\BahanPembersih::all();
+});
