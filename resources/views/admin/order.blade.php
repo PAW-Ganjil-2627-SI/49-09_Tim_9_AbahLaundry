@@ -21,9 +21,12 @@
 <main class="admin-page">
   <header class="admin-heading">
     <h1>Manajemen pesanan</h1>
-    <div class="admin-count" aria-label="Jumlah pesanan saat ini">
-      <span>Total pesanan</span>
-      <strong>{{ $pesanan->count() }}</strong>
+    <div class="admin-heading-aksi">
+      <a class="tombol tombol-utama" href="{{ route('admin.order.create') }}">Order langsung</a>
+      <div class="admin-count" aria-label="Jumlah pesanan saat ini">
+        <span>Total pesanan</span>
+        <strong>{{ $pesanan->count() }}</strong>
+      </div>
     </div>
   </header>
 
@@ -92,6 +95,9 @@
                 <div class="identitas-pesanan">
                   <strong>{{ $p->pelanggan->nama }}</strong>
                   <span>#{{ $p->id_pesanan }}, {{ $p->no_telepon }}</span>
+                  @if ($p->adalahWalkin())
+                    <span>Langsung, {{ \App\Models\Pesanan::METODE_AMBIL[$p->metode_ambil] }}</span>
+                  @endif
                   @php $komplainTerbuka = $p->komplain->where('status', '!=', 'selesai'); @endphp
                   @if ($komplainTerbuka->isNotEmpty())
                     <a class="tautan-komplain" href="{{ route('admin.komplain.index') }}#komplain-{{ $komplainTerbuka->first()->id_komplain }}">Komplain {{ $komplainTerbuka->contains('status', 'baru') ? 'baru' : 'ditangani' }}@if ($komplainTerbuka->count() > 1) ({{ $komplainTerbuka->count() }})@endif</a>
@@ -203,6 +209,11 @@
                       <button type="submit" class="tombol-hapus">Hapus</button>
                     </form>
                   @endcan
+                  @if ($p->diambilSendiri() && $p->status === 'selesai')
+                    <a class="tombol-bayar-admin utama" href="{{ $p->link_wa }}" target="_blank" rel="noopener">
+                      Kabari WhatsApp<span class="sr-only"> pesanan #{{ $p->id_pesanan }} (buka di tab baru)</span>
+                    </a>
+                    @endif
                 </div>
               </td>
             </tr>

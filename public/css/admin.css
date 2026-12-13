@@ -47,6 +47,8 @@
   line-height: 1.25;
 }
 
+.admin-heading-aksi { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
 .admin-panel {
   overflow: hidden;
   border: 1px solid var(--line);
