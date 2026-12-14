@@ -62,3 +62,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/audit', [AdminAuditController::class, 'index'])->middleware('peran:admin')->name('audit');
     });
 });
+
+Route::get('/api/pelanggan', function () {
+     return \App\Models\Pelanggan::all(); 
+});
