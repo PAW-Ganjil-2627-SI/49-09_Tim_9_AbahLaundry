@@ -14,9 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware) {
+    ->withMiddleware(function (Middleware $middleware): void {
+        // Tamu yang belum login diarahkan ke halaman masuk yang sesuai
         $middleware->redirectGuestsTo(function (Request $request) {
-            if ($request->is('admin', 'admin/*', 'pelanggan', 'pelanggan/*')) {
+            if ($request->is('admin', 'admin/*', 'bahan', 'bahan/*')) {
                 return route('admin.masuk');
             }
 
@@ -29,6 +30,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'tanpa-cache' => TanpaCache::class,
         ]);
     })
-    ->withExceptions(function (Exceptions $exceptions) {
+    ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();
