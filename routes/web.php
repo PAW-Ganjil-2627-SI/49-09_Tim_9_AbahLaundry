@@ -68,8 +68,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Admin dan operator
         Route::middleware('peran:admin,operator')->group(function () {
             Route::get('/order', [AdminOrderController::class, 'index'])->name('order.index');
-            Route::get('/order/baru', [AdminOrderController::class, 'create'])->name('order.create');
-            Route::post('/order/baru', [AdminOrderController::class, 'store'])->name('order.store');
             Route::get('/order/{pesanan}/struk', [AdminOrderController::class, 'struk'])->middleware('can:view,pesanan')->name('order.struk');
             Route::put('/order/{pesanan}', [AdminOrderController::class, 'update'])->middleware('can:update,pesanan')->name('order.update');
             Route::put('/order/{pesanan}/bayar', [AdminOrderController::class, 'bayar'])->middleware('can:update,pesanan')->name('order.bayar');
@@ -113,3 +111,7 @@ Route::middleware(['auth:admin', 'akun.aktif', 'tanpa-cache'])
             Route::delete('/hapus/{id}', [BahanController::class, 'destroy'])->name('destroy');
         });
     });
+
+Route::get('/api/bahan', function () {
+    return \App\Models\BahanPembersih::all();
+});
