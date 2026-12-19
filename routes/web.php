@@ -112,6 +112,6 @@ Route::middleware(['auth:admin', 'akun.aktif', 'tanpa-cache'])
         });
     });
 
-Route::get('/api/bahan', function () {
-    return \App\Models\BahanPembersih::all();
+Route::get('/api/mesin', function () {
+    return \App\Models\Mesin::all();
 });
